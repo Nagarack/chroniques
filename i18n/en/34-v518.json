@@ -510,5 +510,9 @@
  "États de santé": "Health states",
  "Étoiles et souhaits": "Stars and wishes",
  "Événements du calendrier": "Calendar events",
- "✓ Sauvegarde lisible : « {0} », personnages : {1} ({2}), cartes : {3}{4}.": "✓ Readable backup: “{0}”, characters: {1} ({2}), maps: {3}{4}."
+ "✓ Sauvegarde lisible : « {0} », personnages : {1} ({2}), cartes : {3}{4}.": "✓ Readable backup: “{0}”, characters: {1} ({2}), maps: {3}{4}.",
+ "Aucun compte MJ : terminez d’abord la première installation de Chroniques.": "No GM account: finish setting up Chroniques first.",
+ "Campagnes de test": "Test campaigns",
+ "Limite atteinte : 12 campagnes par MJ (100 sur le serveur). Les campagnes de test n’ont pas pu être toutes installées.": "Limit reached: 12 campaigns per GM (100 on the server). Not all test campaigns could be installed.",
+ "Trois aventures prêtes pour faire essayer Chroniques à des débutants (CREER_CAMPAGNES_TEST.bat, guide dans aventures/tests).": "Three ready-made adventures to let beginners try Chroniques (CREER_CAMPAGNES_TEST.bat, guide in aventures/tests)."
 }

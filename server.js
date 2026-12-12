@@ -487,11 +487,20 @@ function createServer(opts={}){
  function timePassed(s,minutes,{lights=true}={}){if(!s.worldTime?.enabled)return;const reached=WT.advance(s,minutes);logEvents(s,reached);if(lights&&s.travel)for(const m of TR.tickLights(s,minutes))logPublic(s,m.text);lightsChanged(s);}
  function logEvents(s,reached){for(const m of reached?.fullMoons||[])logPublic(s,'🌕 Pleine lune : '+m.name+(m.count>1?' (×'+m.count+')':'')+'.');for(const e of reached||[]){const msg='📅 Événement : '+e.title+(e.note&&e.shared?' — '+e.note:'');if(e.shared)logPublic(s,msg);else s.combat.log.unshift({id:random(5),msg,audience:'gm',when:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})});}}
  // Import d'un personnage exporté : chaque partie passe par les validations habituelles ; les éléments invalides sont ignorés et signalés.
+ // Import d’un modèle de campagne dans une campagne (route d’import et installation des campagnes de test).
+ function importTemplateInto(c,data){CTPL.check(data);if(c.state.combat?.started)badRequest('Terminez le combat avant d’importer un modèle.');
+  const s=L.clone(c.state);const written=[];
+  const writeImage=(bytes,mime)=>{if(!['image/webp','image/png'].includes(mime))return null;let check;try{check=M.verify(bytes,mime);}catch{return null;}fs.mkdirSync(mediaDir,{recursive:true,mode:0o700});const filename=random(24)+'.'+check.extension;fs.writeFileSync(path.join(mediaDir,filename),bytes,{flag:'wx',mode:0o600});written.push(filename);return {filename,mime:check.mime};};
+  let result;try{result=CTPL.importTemplate(s,data,{random,writeImage});
+   logPublic(s,'Modèle de campagne importé : « '+String(data.title||'').slice(0,60)+' ».');s.changeCount=(s.changeCount||0)+1;s.lastEdited=new Date().toISOString();c.state=s;c.version++;persist();publish(c);}
+  catch(e){for(const f of written)try{fs.unlinkSync(path.join(mediaDir,f));}catch{}throw e;}
+  return result;}
  function importCharacter(s,a,data){const c=CT.check(data);const skipped=[];
   const pc=L.addPc(s,'mj',{name:cleanText(c.name,'Nom'),role:String(c.role||''),job:String(c.job||''),level:Number(c.level)||1,hp:Number(c.hpMax)||10,ac:Number(c.ac)||10});
   const scores=Object.fromEntries(SCORE_KEYS.map(k=>[k,Number.isInteger(c.scores?.[k])?c.scores[k]:null]));
   editPc(s,'mj',pc.id,{values:{name:c.name,role:c.role||'Humain',job:c.job||'Aventurier',level:Number(c.level)||1,hpMax:Number(c.hpMax)||10,ac:Number(c.ac)||10,passive:Number.isInteger(c.passive)?c.passive:10,speed:typeof c.speed==='number'?c.speed:9,scores}});
   pc.hp=pc.stats.hp;pc.xp=Math.max(0,Math.min(9999999,Math.floor(Number(c.xp)||0)));
+  if(Number.isInteger(scores.dex))pc.initiative=Math.floor((scores.dex-10)/2); // 5.22 : la fiche affiche le bonus d’initiative tant que le combat n’a pas commencé.
   if(c.classId&&Object.hasOwn(P.CLASSES,c.classId)&&s.edition!=='custom'){pc.progression={classId:c.classId,subclass:typeof c.subclass==='string'?c.subclass.slice(0,70):'',spentSlots:null,skills:{}};}
   const resIds={};for(const r of (Array.isArray(c.resources)?c.resources:[]).slice(0,30)){try{resourceOperation(s,'mj',pc.id,{name:r.name,max:r.max,rest:r.rest});resIds[r.name]=pc.resources[pc.resources.length-1].id;}catch{skipped.push('ressource « '+String(r?.name||'?').slice(0,40)+' »');}}
   for(const x of (Array.isArray(c.abilities)?c.abilities:[]).slice(0,35)){try{abilityOperation(s,'mj',pc.id,{name:x.name,type:x.type,description:x.description||'',concentration:x.concentration===true,resourceId:x.resource&&resIds[x.resource]||''});}catch{skipped.push('capacité « '+String(x?.name||'?').slice(0,40)+' »');}}
@@ -1291,12 +1300,7 @@ function createServer(opts={}){
      const buf=await readRaw(req,MAX_UPDATE);let data;try{data=JSON.parse(buf.toString('utf8'));}catch{badRequest('Fichier illisible : un modèle de campagne (.json) est attendu.');}
      CTPL.check(data);const q=new URL(req.url,'http://localhost').searchParams;
      if(q.get('preview')==='1'){send(res,200,{summary:CTPL.summary(data)});return;}
-     if(c.state.combat?.started)badRequest('Terminez le combat avant d’importer un modèle.');
-     const s=L.clone(c.state);const written=[];
-     const writeImage=(bytes,mime)=>{if(!['image/webp','image/png'].includes(mime))return null;let check;try{check=M.verify(bytes,mime);}catch{return null;}fs.mkdirSync(mediaDir,{recursive:true,mode:0o700});const filename=random(24)+'.'+check.extension;fs.writeFileSync(path.join(mediaDir,filename),bytes,{flag:'wx',mode:0o600});written.push(filename);return {filename,mime:check.mime};};
-     let result;try{result=CTPL.importTemplate(s,data,{random,writeImage});
-      logPublic(s,'Modèle de campagne importé : « '+String(data.title||'').slice(0,60)+' ».');s.changeCount=(s.changeCount||0)+1;s.lastEdited=new Date().toISOString();c.state=s;c.version++;persist();publish(c);}
-     catch(e){for(const f of written)try{fs.unlinkSync(path.join(mediaDir,f));}catch{}throw e;}
+     const result=importTemplateInto(c,data);
      send(res,200,{...projected(c,u),imported:result});return;
     }
     if(pathname==='/api/update/upload'){
@@ -1669,7 +1673,21 @@ function createServer(opts={}){
    send(res,404,{error:'Page introuvable.'});
   }catch(e){if(!e.status&&/^(Accès refusé|Seul le MJ|Accès réservé|Notes privées)/.test(e.message))e.status=403;else if(!e.status&&/^(Le combat|Ce personnage|Ressource|Condition|Type inconnu|Déplacement|Fichier|Valeur|Initiative|Action|Repos|Rappel de concentration|Résultat de sauvegarde|Sens de déplacement|Déplacement hors|Jet |Impossible |Cette possibilité|Une |Personnage |La |Aucun |Seules )/.test(e.message))e.status=400;if(!res.headersSent)send(res,e.status||500,{error:e.status?e.message:'Erreur interne du serveur.'});else res.end();if(!e.status)console.error('Chroniques:',e);}
  });
- return {server,setupKey,dataFile,proxyMode,db,sessionReminders,remoteCheck,close:()=>new Promise(r=>{if(reminderTimer)clearInterval(reminderTimer);if(updateTimer)clearInterval(updateTimer);saveSessions(true);for(const c of listeners){try{c.res.end();}catch{}}server.close(r);
+ // 5.22 : installation des campagnes de test (scripts/installer-campagnes.js), serveur arrêté. Jamais exposé par HTTP :
+ // une campagne vide appartenant au MJ administrateur, puis les mêmes chemins que l’application (import de modèle, actions validées).
+ const seed={
+  admin(){const id=adminId();return db.users.find(x=>x.id===id)||null;},
+  find(title){const id=adminId();return db.campaigns.find(c=>c.ownerId===id&&c.state?.title===title)||null;},
+  createCampaign(title){const owner=seed.admin();if(!owner)throw new Error('Aucun compte MJ : terminez d’abord la première installation de Chroniques.');
+   if(memberCampaigns(owner.id).filter(c=>c.ownerId===owner.id).length>=12||db.campaigns.length>=100)throw new Error('Limite atteinte : 12 campagnes par MJ (100 sur le serveur). Les campagnes de test n’ont pas pu être toutes installées.');
+   const state=L.initialState();state.title=cleanText(title,'Nom de campagne',80,3);state.characters=[];state.combat.order=[];
+   const c={id:'camp-'+random(9),ownerId:owner.id,version:1,members:[{userId:owner.id,role:'gm'}],state};db.campaigns.push(c);persist();return c;},
+  importTemplate(c,data){return importTemplateInto(c,data);},
+  act(c,kind,payload={}){const owner=seed.admin();return apply(c,{...owner,role:'gm',accessRole:'gm',activeCampaignId:c.id,characterId:null},{...payload,kind,baseVersion:c.version});},
+  // Fin de mise en place : le journal ne garde qu’une ligne (les joueurs ne voient pas « Personnage importé », « Horloge créée »…).
+  finish(c,msg){c.state.combat.log=[];logPublic(c.state,cleanText(msg,'Message',200));c.version++;persist();}
+ };
+ return {server,setupKey,dataFile,proxyMode,db,seed,sessionReminders,remoteCheck,close:()=>new Promise(r=>{if(reminderTimer)clearInterval(reminderTimer);if(updateTimer)clearInterval(updateTimer);saveSessions(true);for(const c of listeners){try{c.res.end();}catch{}}server.close(r);
   // Connexions gardées ouvertes par un navigateur ou un proxy : fermées tout de suite si inactives, de force après 1 s.
   server.closeIdleConnections?.();const t=setTimeout(()=>server.closeAllConnections?.(),1000);t.unref?.();})};
 }

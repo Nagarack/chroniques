@@ -90,6 +90,8 @@ Venant d'une version antérieure à 3.9 (sans METTRE_A_JOUR.bat) : utilisez une 
 
 `VERIFIER_BETA.bat` (contrôle de l'installation + tests), `TESTER_CHRONIQUES.bat` ou `npm test`. Les tests couvrent la logique, l'API, les permissions et le code de l'interface ; ils ne remplacent pas un essai sur de vrais téléphones.
 
+**Faire essayer Chroniques à des joueurs (5.22)** : Chroniques fermé, `CREER_CAMPAGNES_TEST.bat` installe trois campagnes de test prêtes à jouer (débutants, à distance, 2 h au plus, personnages déjà remplis) ; il suffit ensuite d'envoyer les invitations. Déroulé et solutions : `aventures/tests/GUIDE_ORGANISATEUR.md` ; page à transmettre aux joueurs : `aventures/tests/GUIDE_JOUEUR.md`.
+
 ## Sécurité
 
 Les permissions sont vérifiées **côté serveur** par campagne et par rôle : un joueur ne reçoit jamais les données réservées au MJ, et le MJ est en lecture seule sur les notes partagées des joueurs. Les mots de passe sont hachés (scrypt). Les clés d’accès (WebAuthn) ne stockent sur le serveur qu’une clé publique ; la vérification de l’utilisateur est obligatoire. Aucune base, clé, image personnelle ni URL privée n'est incluse dans l'archive. Les fonctions IA sont désactivées tant qu'aucune clé n'est configurée.
@@ -98,8 +100,8 @@ Les permissions sont vérifiées **côté serveur** par campagne et par rôle : 
 
 - `server.js` : serveur HTTP, API, temps réel (SSE), persistance JSON atomique.
 - `src/` : logique de jeu (`logic.js`, `progression.js`, `spells.js`…), interface (`online-app.js`, `ui-helpers.js`, `styles.css`, `theme.js`) et modules (cartes, créatures, rencontres, résumé de séance, guide de classe…). `src/data/` contient les données SRD générées par `scripts/dev/build-srd-data.js` (bestiaire, objets) et `scripts/dev/build-srd-fr.py` (règles et sorts en français). L’affichage est mis à jour finement par `dom-morph.js` ; les vues de la 4.6 sont dans `app-extras.js`, les règles dans `rules-ref.js`. `styles-light.css` est **généré** : après toute modification de `styles.css`, lancer `node scripts/generate-light-theme.js` (un test vérifie qu'il est à jour). `online-app.js` est aussi **généré** depuis les 31 morceaux thématiques de `src/interface/` (connexion, cartes, combat, formulaires…) : modifier le morceau, puis lancer `node scripts/dev/build-app.js` (un test vérifie l’assemblage et que chaque morceau commence sur une instruction).
-- `assets/` : icônes, fond cartographique, polices (`assets/fonts/`), carte de l’aventure d’initiation (`assets/aventures/`).
-- `aventures/` : l’aventure d’initiation « La Lanterne noyée » (modèles de campagne FR et EN), construite par `scripts/dev/build-adventure.js`.
+- `assets/` : icônes, fond cartographique, polices (`assets/fonts/`), cartes de l’aventure d’initiation et des campagnes de test (`assets/aventures/`).
+- `aventures/` : l’aventure d’initiation « La Lanterne noyée » (modèles de campagne FR et EN), construite par `scripts/dev/build-adventure.js` ; `aventures/tests/` : les trois campagnes de test (5.22), construites par `scripts/dev/build-test-campaigns.js` (cartes dessinées par `scripts/dev/dessiner-cartes-tests.py` d’après `scripts/dev/cartes-tests.json`) et installées par `scripts/installer-campagnes.js`.
 - `scripts/` : sauvegarde, contrôle de l'installation, configuration Cloudflare, génération des tutoriels.
 - `tests/` : suite `node --test`, un fichier par fonctionnalité.
 - `data/` et `config/` : vos données et votre configuration (jamais livrées dans l'archive).

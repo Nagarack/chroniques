@@ -17,6 +17,7 @@ La **visite guidée** (Aide & tutoriel, ou le bandeau d'accueil) montre les vrai
 
 ## Grille de test — à cocher à la table
 
+- [ ] **Campagnes de test (5.22) :** Chroniques fermé, `CREER_CAMPAGNES_TEST.bat` ; trois campagnes apparaissent dans Mes campagnes, avec quatre personnages remplis, une carte murée et des scènes. Une invitation par personnage ; déroulé dans `aventures/tests/GUIDE_ORGANISATEUR.md`.
 - [ ] **Connexion et rôles :** un joueur voit sa fiche et non les notes privées ; le MJ bascule en mode Joueur et revient.
 - [ ] **Invitation :** « Inviter ce joueur » ; un joueur scanne le QR code avec son téléphone et arrive sur le formulaire avec le code déjà rempli. Essayer aussi « Inviter toute la table » et le bouton Partager.
 - [ ] **Mise à jour :** sur une copie de l'installation, glisser un ZIP sur METTRE_A_JOUR.bat ; vérifier que campagnes et images sont intactes, puis tester REVENIR_VERSION_PRECEDENTE.bat.
