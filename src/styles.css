@@ -2782,3 +2782,17 @@ details.jump-panel[open]>summary h3::after{content:" ⌃"}
 .rel-node circle{fill:var(--c-accent);stroke:var(--c-surface);stroke-width:2}.rel-npc rect{fill:var(--c-brass);stroke:var(--c-surface);stroke-width:2}
 .rel-group{font-style:italic}
 .rel-legend svg{flex:none}
+/* 5.23 — onglet Tests (campagnes de test pour joueurs débutants) */
+.tests-before{display:grid;gap:14px;padding-left:1.3em;margin:0}
+.tests-before p{margin:2px 0 6px;color:var(--c-muted)}
+.tests-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;margin:16px 0}
+.tests-card .panel-top{gap:10px;flex-wrap:wrap}
+.tests-card-here{border-color:var(--c-accent)}
+.tests-here{font-weight:700;color:var(--c-accent-strong)}
+.tests-details{margin-top:10px}
+.tests-details summary{cursor:pointer;font-weight:700}
+.tests-steps td:first-child{white-space:nowrap}
+.tests-invites{display:grid;gap:12px;margin-top:10px}
+.tests-guest{display:inline-flex;gap:4px;align-items:center;margin-right:10px}
+.tests-player{max-width:72ch}
+.tests-player h4{margin:14px 0 4px}

@@ -262,7 +262,7 @@ function delegateClick(event){
  if(ds.saveGmCharacter!==undefined){const id=document.querySelector('#gm-own-character')?.value||null;if(confirm('Associer ce personnage à votre compte dans cette campagne ?')){api('campaigns/character','POST',{characterId:id}).then(()=>refresh()).then(()=>toast('Personnage associé au compte.')).catch(err=>toast(err.message,true));}return;}
  if(ds.campaignSwitch){changeTable('campaigns/select',{campaignId:ds.campaignSwitch});return;}
  if(ds.helpToggle!==undefined){helpOpen=!helpOpen;render();return;}
-  if(ds.nav){clearCrop();previewMediaId=null;mobileMore=false;helpOpen=false;page=ds.nav;render();if(page==='stories'&&actor==='mj')loadAiStatus();returnToTop();if(page==='campaign'&&actor==='mj')fetchManagement();return;}
+  if(ds.nav){clearCrop();previewMediaId=null;mobileMore=false;helpOpen=false;page=ds.nav;if(page==='tests')testsData=null;render();if(page==='stories'&&actor==='mj')loadAiStatus();returnToTop();if(page==='campaign'&&actor==='mj')fetchManagement();return;}
  if(ds.dtOpen&&ds.char){selected=ds.char;sheetSection='build';page='character';modal='';render();setTimeout(()=>document.querySelector('.dt-panel')?.scrollIntoView({block:'start'}),60);return;}
  if(ds.char){chooseChar(ds.char);return;}
  if(ds.modal){if(ds.modal==='add'?actor!=='mj':!L.canEdit(state,actor,selected)){toast('Modification non autorisée.',true);return;}if(ds.modal==='add'&&state.edition==='custom'){toast('Choisissez les règles 2014 ou 2024 pour ce créateur.',true);return;}modal=ds.modal;render();return;}

@@ -3,7 +3,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const {createServer}=require('../server');
-const {install,bundles}=require('../scripts/installer-campagnes.js');
+const {install,bundles}=require('../src/test-campaigns.js');
 const {buildAll,FILES,wallsOf}=require('../scripts/dev/build-test-campaigns.js');
 
 test('les fichiers des campagnes de test sont à jour avec leur générateur',()=>{
@@ -26,15 +26,16 @@ test('installation des trois campagnes de test : prêtes à jouer, invitables, e
  const {r:setup}=await post('/api/setup',{name:'Maître Test',password:'Strong-Password-2026',setupKey:'very-long-bootstrap-secret'});const gm=setup.headers.get('set-cookie').split(';')[0];
 
  const all=bundles();assert.deepEqual(all.map(b=>b.test.code),['t1','t2','t3']);
- for(const b of all){const {campaign:c,warnings}=install(app,b,()=>{});assert.deepEqual(warnings,[],b.title);
+ const S=app.seedFor(app.seedAdmin());
+ for(const b of all){const {campaign:c,warnings}=install(S,b);assert.deepEqual(warnings,[],b.title);
   const s=c.state;assert.equal(s.title,b.title);
   assert.equal(s.characters.length,4);assert.ok(s.characters.every(p=>p.level===b.test.level),'niveau des personnages');
   assert.ok(s.characters.every(p=>(p.arcs||[]).length===1),'un objectif par personnage');
   assert.ok(s.characters.every(p=>p.origin?.edition===s.edition),'espèce et historique réglés');
   const map=s.maps[0];assert.ok(map.filename,'image de carte');assert.ok(map.walls.length>4,'murs');assert.equal(map.tokens.length,4,'jetons des personnages');
-  assert.equal(s.combat.log.length,1,'journal nettoyé');assert.match(s.gmNotes,/GUIDE_ORGANISATEUR/);assert.match(s.combat.log[0].msg,/Bienvenue/);
+  assert.equal(s.combat.log.length,1,'journal nettoyé');assert.match(s.gmNotes,/onglet Tests/);assert.match(s.combat.log[0].msg,/Bienvenue/);
   assert.ok(s.sessionFlow.length>=5,'scènes');assert.equal(s.campaignPlanner.quests.length,1);}
- const [c1,c2,c3]=all.map(b=>app.seed.find(b.title));
+ const [c1,c2,c3]=all.map(b=>S.find(b.title));
  // T1 : énigme, coffre garni, horloge visible.
  assert.ok(c1.state.handouts.some(h=>h.lock&&h.lock.answers.includes('phare')));
  assert.equal(c1.state.maps[0].markers.find(m=>m.title==='Coffre du capitaine').loot.length,3);
@@ -56,5 +57,5 @@ test('installation des trois campagnes de test : prêtes à jouer, invitables, e
  assert.equal(st.state.title,c1.state.title);assert.equal(st.viewer.characterId,pc.id);
  assert.ok(!JSON.stringify(st).includes('Il se cache chez Corentin'),'les notes du MJ restent secrètes');
  // Relancer l’installation : rien n’est créé en double (le script saute les titres existants).
- const before=app.db.campaigns.length;for(const b of all)assert.ok(app.seed.find(b.title));assert.equal(app.db.campaigns.length,before);
+ const before=app.db.campaigns.length;for(const b of all)assert.ok(S.find(b.title));assert.equal(app.db.campaigns.length,before);
 });

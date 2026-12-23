@@ -2,6 +2,8 @@
 
 Trois petites campagnes pour faire essayer Chroniques à **4 joueurs débutants, à distance**. Chacune dure **2 heures au plus**. Les joueurs **n’importent rien** : vous installez les campagnes une fois, puis vous leur envoyez un lien d’invitation. Leur fiche est déjà remplie.
 
+> **Depuis la 5.23, tout ce guide est dans l’application** : menu Préparation → **Tests avec des joueurs** (MJ seulement). On y installe la campagne d’un clic, sans arrêter le serveur, on y invite le MJ qui mènera la partie, et on y copie la page des joueurs. Ce fichier reste comme copie de secours.
+
 Ce guide contient les solutions. Ne le transmettez pas aux joueurs : envoyez-leur `GUIDE_JOUEUR.md`.
 
 ## Les trois tests
@@ -22,6 +24,8 @@ Faites-les dans l’ordre si vous avez le même groupe : chaque test réutilise 
 Chacun a un **objectif personnel** (onglet Historique de la fiche). Celui de Pip est secret : seuls son joueur et vous le voyez.
 
 ## Installer les campagnes (une seule fois)
+
+**Le plus simple** : onglet Tests de l’application, bouton « Installer » sur la carte du test. **Autre voie**, depuis le serveur :
 
 1. **Fermez la fenêtre de Chroniques** (le script refuse de tourner si Chroniques est démarré).
 2. Double-cliquez sur **`CREER_CAMPAGNES_TEST.bat`**. Il fait d’abord une copie de sécurité de la base dans `backups/`, puis installe les trois campagnes à votre nom.

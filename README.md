@@ -90,7 +90,7 @@ Venant d'une version antérieure à 3.9 (sans METTRE_A_JOUR.bat) : utilisez une 
 
 `VERIFIER_BETA.bat` (contrôle de l'installation + tests), `TESTER_CHRONIQUES.bat` ou `npm test`. Les tests couvrent la logique, l'API, les permissions et le code de l'interface ; ils ne remplacent pas un essai sur de vrais téléphones.
 
-**Faire essayer Chroniques à des joueurs (5.22)** : Chroniques fermé, `CREER_CAMPAGNES_TEST.bat` installe trois campagnes de test prêtes à jouer (débutants, à distance, 2 h au plus, personnages déjà remplis) ; il suffit ensuite d'envoyer les invitations. Déroulé et solutions : `aventures/tests/GUIDE_ORGANISATEUR.md` ; page à transmettre aux joueurs : `aventures/tests/GUIDE_JOUEUR.md`.
+**Faire essayer Chroniques à des joueurs (5.22–5.23)** : dans l’application, menu Préparation → **Tests avec des joueurs** (MJ seulement) : installation d’un clic, invitation du MJ qui mènera la partie, déroulé, solutions et page pour les joueurs ; masquable dans Administration → Serveur. Autre voie, Chroniques fermé : `CREER_CAMPAGNES_TEST.bat` installe trois campagnes de test prêtes à jouer (débutants, à distance, 2 h au plus, personnages déjà remplis) ; il suffit ensuite d'envoyer les invitations. Déroulé et solutions : `aventures/tests/GUIDE_ORGANISATEUR.md` ; page à transmettre aux joueurs : `aventures/tests/GUIDE_JOUEUR.md`.
 
 ## Sécurité
 

@@ -1,5 +1,6 @@
 // ——— 14 · Nouveautés et accueil ———
 const WHATS_NEW=[
+ ['5.23',[['Onglet Tests','Préparation → Tests avec des joueurs : installer une campagne de test, inviter le MJ qui la mènera, déroulé, solutions et page pour les joueurs.','gm']]],
  ['5.22',[['Campagnes de test','Trois aventures prêtes pour faire essayer Chroniques à des débutants (CREER_CAMPAGNES_TEST.bat, guide dans aventures/tests).','gm']]],
  ['5.21',[['Présence à la séance','Les absents sortent de l’initiative et ne sont plus cochés pour l’XP ni le partage.','gm'],['Arcs des personnages','Un à trois objectifs par héros, que le MJ fait avancer (fiche → Historique).',''],['Petit lexique','Touchez un terme souligné (CA, concentration…) pour sa définition.',''],['Import Dungeondraft','Fond, grille, murs et portes d’un fichier .dd2vtt (Cartes).','gm'],['Toile des relations','Les liens entre personnages et PNJ en un schéma (Chronique → Carnet & enquête).','']]],
  ['5.20',[['Bestiaire du groupe','Les créatures affrontées et ce que vous avez appris sur elles (Chronique → Carnet & enquête).',''],['Documents-énigmes','Trouvez la réponse pour ouvrir le document.',''],['Bilan en graphiques','PV round par round, dégâts et soins, XP par séance (Chronique → Histoire).',''],['Monstres ajustables','Renforcer ou affaiblir une créature ou toute la rencontre.','gm']]],

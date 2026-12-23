@@ -1,5 +1,5 @@
 // ——— 27 · Tâches (boutons data-task) ———
-async function handleTask(task){const id=selected;const amount=()=>Math.floor(Math.max(0,+($('#hp-amount')?.value||0)));
+async function handleTask(task){if(typeof task==='string'&&task.startsWith('tests-')&&typeof testsTask==='function')return testsTask(task);const id=selected;const amount=()=>Math.floor(Math.max(0,+($('#hp-amount')?.value||0)));
  if(typeof task==='string'&&task.startsWith('timer-clear:')){const [tid,...cs]=task.slice(12).split('|');await act('conditionTimer',{id:tid,condition:cs.join('|'),rounds:0});return;}
  if(task==='timer-set'){const [tid,...cs]=String($('#timer-target')?.value||'').split('|');if(tid)await act('conditionTimer',{id:tid,condition:cs.join('|'),rounds:Number($('#timer-rounds')?.value||0),when:$('#timer-when')?.value||'end',anchor:$('#timer-anchor')?.value||tid,save:$('#timer-save')?.value||''});return;}
  if(task==='turn-timer-restart'){await act('turnTimerRestart');return;}

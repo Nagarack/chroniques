@@ -20,13 +20,14 @@ function renderShell(){
        ${(state.characters||[]).some(p=>p.fallen)?navButton('memorial','Mémorial','✝'):''}
        ${navButton('notes',isGM?'Notes des joueurs':'Notes partagées','📝')}
       </details>
-      <details class="nav-group" ${['today','comj','encounters','stories','chronicle'].includes(page)?'open':''}>
+      <details class="nav-group" ${['today','comj','encounters','stories','chronicle','tests'].includes(page)?'open':''}>
        <summary>Préparation <span aria-hidden="true">⌄</span></summary>
        ${isGM?navButton('today','Séance du jour','☑'):''}
        ${isGM||viewer?.role==='assistant'?navButton('comj','Poste co-MJ','✶'):''}
        ${isGM?navButton('encounters','Bibliothèque MJ','♟'):''}
        ${isGM?navButton('stories','Scénarios','📖'):''}
        ${navButton('chronicle','Chronique','📜')}
+       ${testsVisible()?navButton('tests','Tests avec des joueurs','🧪'):''}
       </details>
       <details class="nav-group" ${['illustrations','campaign','settings','device','guide','admin'].includes(page)?'open':''}>
        <summary>Bibliothèque & réglages <span aria-hidden="true">⌄</span></summary>
@@ -48,7 +49,7 @@ function renderShell(){
       </div></header>
     <main class="maincontent" id="main-content" tabindex="-1">
       ${isGM?charterBanner():''}
-      ${pendingInvite?`<div class="invite-pending" role="status"><strong>Invitation reçue</strong><span class="muted">Voulez-vous rejoindre la campagne liée à ce lien avec votre compte actuel ?</span><button type="button" class="btn btn-primary" data-task="accept-pending-invite">Rejoindre</button><button type="button" class="btn btn-secondary" data-task="dismiss-pending-invite">Ignorer</button></div>`:''}${noticeStack()}${helpOpen?quickHelpPage()+shortcutsHint():''}${uxContext()}${page==='memorial'?memorialPage():page==='table'?(TCHC?tablePage():overview()):page==='overview'?overview():page==='stories'?(isGM?storiesPage():overview()):page==='inventory'?inventoryPage():page==='combat'?combat():page==='encounters'?(isGM?withTabs('encounters',encountersPage()):combat()):page==='today'?(isGM&&PR?todayPageHtml():overview()):page==='comj'?(isGM||viewer?.role==='assistant'?coGmPage():overview()):page==='session'?sessionPage():page==='maps'?mapsPage():page==='guide'?guidePage():page==='character'?character():page==='grimoire'?grimoire():page==='illustrations'?illustrations():page==='campaign'?campaign():page==='notes'?sharedNotesPage():page==='chronicle'?withTabs('chronicle',chronicle()):page==='rules'?rulesPage():page==='admin'?adminPage():page==='device'?devicePage():settings()}
+      ${pendingInvite?`<div class="invite-pending" role="status"><strong>Invitation reçue</strong><span class="muted">Voulez-vous rejoindre la campagne liée à ce lien avec votre compte actuel ?</span><button type="button" class="btn btn-primary" data-task="accept-pending-invite">Rejoindre</button><button type="button" class="btn btn-secondary" data-task="dismiss-pending-invite">Ignorer</button></div>`:''}${noticeStack()}${helpOpen?quickHelpPage()+shortcutsHint():''}${uxContext()}${page==='memorial'?memorialPage():page==='table'?(TCHC?tablePage():overview()):page==='overview'?overview():page==='stories'?(isGM?storiesPage():overview()):page==='inventory'?inventoryPage():page==='combat'?combat():page==='encounters'?(isGM?withTabs('encounters',encountersPage()):combat()):page==='today'?(isGM&&PR?todayPageHtml():overview()):page==='comj'?(isGM||viewer?.role==='assistant'?coGmPage():overview()):page==='session'?sessionPage():page==='maps'?mapsPage():page==='guide'?guidePage():page==='character'?character():page==='grimoire'?grimoire():page==='illustrations'?illustrations():page==='campaign'?campaign():page==='notes'?sharedNotesPage():page==='chronicle'?withTabs('chronicle',chronicle()):page==='tests'?testsPage():page==='rules'?rulesPage():page==='admin'?adminPage():page==='device'?devicePage():settings()}
       <footer class="pagefooter">Chroniques v${esc(network.version||'')} · <a target="_blank" rel="noopener noreferrer" href="https://www.dndbeyond.com/srd" style="text-decoration:underline">Référence SRD 5.2.1</a> · <button type="button" class="text-button" data-nav="rules" style="text-decoration:underline">Règles en français</button> · Données hébergées sur votre serveur</footer>
     </main>
    </div>

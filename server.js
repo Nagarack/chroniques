@@ -75,6 +75,7 @@ const WA=require('./src/webauthn.js');
 const I18N=require('./src/i18n-core.js');
 const FA=require('./src/factions.js');
 const AI=require('./src/scenario-ai');
+const TC=require('./src/test-campaigns.js');
 const root=__dirname;
 const {getRemoteOrigin}=require('./src/network-config');
 const random=(n=24)=>crypto.randomBytes(n).toString('base64url');
@@ -153,6 +154,7 @@ const allowedStatic=new Map([
  ['/src/personality.js',['src/personality.js','text/javascript; charset=utf-8']],
  ['/src/arcs.js',['src/arcs.js','text/javascript; charset=utf-8']],
  ['/src/glossary.js',['src/glossary.js','text/javascript; charset=utf-8']],
+ ['/src/test-guide.js',['src/test-guide.js','text/javascript; charset=utf-8']],
  ['/src/uvtt-import.js',['src/uvtt-import.js','text/javascript; charset=utf-8']],
  ['/src/travel-journal.js',['src/travel-journal.js','text/javascript; charset=utf-8']],
  ['/src/jumps.js',['src/jumps.js','text/javascript; charset=utf-8']],
@@ -429,7 +431,7 @@ function createServer(opts={}){
  full.claimedCharacterIds=c.members.filter(m=>m.characterId).map(m=>m.characterId);
   // V5 — co-MJ restreint (« assistant ») : vue de joueur + combat complet + monstres et rencontres de la bibliothèque.
   if(u.role==='assistant'&&full.combat){full.combat={...L.clone(c.state.combat),log:full.combat.log};const lib=c.state.gmLibrary||{};full.gmLibrary={templates:L.clone(lib.templates||[]),encounters:L.clone(lib.encounters||[])};}
-  return {version:c.version,viewer:{name:u.name,role:u.role,accessRole:u.accessRole,characterId:u.characterId||null,isOwner:!u.tableMode&&c.ownerId===u.id,tableMode:!!u.tableMode,isAdmin:isAdmin(u),...(isAdmin(u)?{newSuggestions:SUG.list(db).filter(x=>x.status==='nouvelle').length}:{}),campaignId:c.id,canUndo:u.role==='gm'&&canUndo(c),...(c.ownerId===u.id?{lastBackupDays:lastBackupDays()}:{})},state:full};
+  return {version:c.version,viewer:{name:u.name,role:u.role,accessRole:u.accessRole,characterId:u.characterId||null,isOwner:!u.tableMode&&c.ownerId===u.id,tableMode:!!u.tableMode,isAdmin:isAdmin(u),testsTab:db.testsTab!==false,...(isAdmin(u)?{newSuggestions:SUG.list(db).filter(x=>x.status==='nouvelle').length}:{}),campaignId:c.id,canUndo:u.role==='gm'&&canUndo(c),...(c.ownerId===u.id?{lastBackupDays:lastBackupDays()}:{})},state:full};
  }
  const pingTimes=new Map();
  function pingAll(c,payload,shared){const data=JSON.stringify(payload);for(const x of [...listeners]){if(x.campaignId!==c.id)continue;try{const session=sessions.get(x.sessionHash),member=memberOf(c,x.userId);const role=member?.role==='gm'&&(session?.mode==='player'||session?.table)?'player':member?.role||'player';if(!shared&&role!=='gm')continue;x.res.write(`event: ping\ndata: ${data}\n\n`);}catch{listeners.delete(x);}}}
@@ -443,7 +445,7 @@ function createServer(opts={}){
   return {ownerId:c.ownerId,
    members:c.members.filter(m=>m.characterId).map(m=>({userId:m.userId,name:db.users.find(u=>u.id===m.userId)?.name||'Compte indisponible',characterId:m.characterId,characterName:pcs.find(p=>p.id===m.characterId)?.name||'Personnage absent',role:m.role})),
    roleAssignments:c.members.map(m=>({userId:m.userId,name:db.users.find(u=>u.id===m.userId)?.name||'Compte indisponible',role:m.role,isOwner:m.userId===c.ownerId,characterId:m.characterId||null})),
-   invites:db.invites.filter(i=>i.campaignId===c.id&&!i.used&&i.expires>now).map(i=>({id:i.id||i.codeHash,characterId:i.characterId,characterName:pcs.find(p=>p.id===i.characterId)?.name||'Personnage absent',expiresAt:i.expires}))};
+   invites:db.invites.filter(i=>i.campaignId===c.id&&!i.used&&i.expires>now).map(i=>({id:i.id||i.codeHash,characterId:i.characterId,characterName:i.role==='gm'?'MJ invité':pcs.find(p=>p.id===i.characterId)?.name||'Personnage absent',role:i.role==='gm'?'gm':'player',expiresAt:i.expires}))};
  }
  function editPc(s,a,id,b){
   const p=L.findPc(s,id);if(!p||!L.canEdit(s,a,id))throw sleepBlock('Accès refusé à cette fiche.');
@@ -1275,6 +1277,9 @@ function createServer(opts={}){
     const out=projected(c,{...u,role:'player',characterId:'__table__'});out.state.tableMapId=c.state.tableMapId||null;out.state.recapTable=c.state.recap?.table&&c.state.recap?.text?c.state.recap.text:null;out.viewer={...out.viewer,role:'table'};send(res,200,out);return;}
    if(req.method==='GET'&&pathname==='/api/state'){const u=requireUser(req),c=currentCampaign(u);send(res,200,syncOut(req,c,projected(c,u),new URL(req.url,'http://localhost').searchParams.get('since')||''));return;}
    if(req.method==='GET'&&pathname==='/api/ai/status'){const u=requireUser(req);currentCampaign(u);requireGm(u);send(res,200,{enabled:aiEnabled,model:aiModel,localAvailable:true});return;}
+   if(req.method==='GET'&&pathname==='/api/test-campaigns'){const u=requireUser(req);if(u.tableMode)throw sleepBlock('Indisponible en mode table.');
+    const mine=memberCampaigns(u.id);
+    send(res,200,{hidden:db.testsTab===false,tests:TC.bundles().map(b=>({...TC.summary(b),installed:mine.filter(c=>c.state?.title===b.title||String(c.state?.title||'').startsWith(b.title+' · ')).map(c=>({id:c.id,title:c.state.title,owner:c.ownerId===u.id,role:memberOf(c,u.id).role}))}))});return;}
    if(req.method==='GET'&&pathname==='/api/management'){const u=requireUser(req),c=currentCampaign(u);requireGm(u);send(res,200,gmOverview(c));return;}
    if(req.method==='GET'&&pathname==='/api/suggestions'){const u=requireUser(req);const admin=isAdmin(u);send(res,200,admin?{admin:true,suggestions:SUG.forAdmin(db),counts:SUG.counts(db),board:SUG.forBoard(db,u.id)}:{admin:false,suggestions:SUG.forUser(db,u.id),board:SUG.forBoard(db,u.id)});return;}
    if(req.method==='GET'&&pathname==='/api/reports'){const u=requireUser(req),c=currentCampaign(u);if(c.ownerId!==u.id)throw Object.assign(new Error('Réservé au MJ propriétaire.'),{status:403});
@@ -1431,9 +1436,10 @@ function createServer(opts={}){
      const h=sha(String(b.code||'').trim());const invitation=db.invites.find(i=>i.codeHash===h&&!i.used&&i.expires>Date.now());
      if(!invitation)throw sleepBlock('Invitation expirée ou incorrecte.');
      const c=db.campaigns.find(x=>x.id===invitation.campaignId);if(!c)throw sleepBlock('Campagne introuvable.');
-     if(c.members.some(m=>m.characterId===invitation.characterId))badRequest('Ce personnage est déjà attribué.');
-     const {salt,hash}=passwordHash(b.password),id=random(12),u={id,name,slug,role:'player',characterId:invitation.characterId,salt,passHash:hash};
-     db.users.push(u);c.members.push({userId:id,role:'player',characterId:u.characterId});invitation.used=true;c.version++;persist();publish(c);login(res,u,c.id);send(res,200,{ok:true});return;
+     const asGm=invitation.role==='gm'; // 5.23 : invitation d’un MJ invité (sans personnage), créée par le propriétaire.
+     if(!asGm&&c.members.some(m=>m.characterId===invitation.characterId))badRequest('Ce personnage est déjà attribué.');
+     const {salt,hash}=passwordHash(b.password),id=random(12),u={id,name,slug,role:asGm?'gm':'player',characterId:asGm?null:invitation.characterId,salt,passHash:hash};
+     db.users.push(u);c.members.push(asGm?{userId:id,role:'gm'}:{userId:id,role:'player',characterId:u.characterId});invitation.used=true;c.version++;persist();publish(c);login(res,u,c.id);send(res,200,{ok:true});return;
     }
     if(pathname==='/api/logout'){
      const token=cookie(req,'chroniques_sid');sessions.delete(sha(token));endSessionStreams(sha(token));res.setHeader('Set-Cookie',`chroniques_sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookies?'; Secure':''}`);send(res,200,{ok:true});return;
@@ -1478,15 +1484,31 @@ function createServer(opts={}){
      db.campaigns.push(c);persist();session.campaignId=c.id;session.mode='gm';endSessionStreams(sha(cookie(req,'chroniques_sid')));
      send(res,200,{ok:true,id:c.id});return;
     }
+    // 5.23 : onglet Tests — les campagnes de test s’installent depuis l’application, au nom du compte connecté
+    // (qui en devient propriétaire), sans arrêter le serveur. L’administrateur peut masquer l’onglet.
+    if(pathname==='/api/test-campaigns/install'){
+     limit(req,'test-install');const u=requireUser(req),session=sessionFor(req);if(u.tableMode)throw sleepBlock('Indisponible en mode table.');
+     if(db.testsTab===false)throw sleepBlock('L’administrateur a masqué l’onglet Tests.');
+     const bundle=TC.bundles([String(b.code||'')])[0];if(!bundle)badRequest('Campagne de test inconnue.');
+     const owner=db.users.find(x=>x.id===u.id);const S=seedFor(owner);
+     // Déjà installée ? Une copie numérotée, pour rejouer le test avec un autre groupe.
+     const base=bundle.title;for(let n=2;memberCampaigns(u.id).some(c=>c.state?.title===bundle.title);n++)bundle.title=base+' · copie '+n;
+     const {campaign,warnings}=TC.install(S,bundle);
+     session.campaignId=campaign.id;session.mode='gm';endSessionStreams(sha(cookie(req,'chroniques_sid')));
+     send(res,200,{ok:true,id:campaign.id,title:campaign.state.title,warnings});return;
+    }
+    if(pathname==='/api/admin/tests-tab'){const u=requireUser(req);if(!isAdmin(u))throw sleepBlock('Réservé à l’administrateur de ce serveur.');
+     if(typeof b.visible!=='boolean')badRequest('Choix invalide.');db.testsTab=b.visible;adminLog(u,b.visible?'tests-tab-on':'tests-tab-off','Onglet Tests');persist();send(res,200,{ok:true,visible:b.visible});return;}
     if(pathname==='/api/campaigns/join'){
      limit(req,'join');const u=requireUser(req),session=sessionFor(req),hash=sha(String(b.code||'').trim());
      const invitation=db.invites.find(i=>i.codeHash===hash&&!i.used&&i.expires>Date.now());
      const c=invitation&&db.campaigns.find(x=>x.id===invitation.campaignId);
      if(!c)throw sleepBlock('Invitation expirée ou incorrecte.');
      if(memberOf(c,u.id))badRequest('Vous participez déjà à cette campagne.');
-     if(c.members.some(m=>m.characterId===invitation.characterId))badRequest('Ce personnage est déjà attribué.');
-     c.members.push({userId:u.id,role:'player',characterId:invitation.characterId});invitation.used=true;
-     c.version++;persist();publish(c);session.campaignId=c.id;session.mode='player';endSessionStreams(sha(cookie(req,'chroniques_sid')));
+     const asGm=invitation.role==='gm';
+     if(!asGm&&c.members.some(m=>m.characterId===invitation.characterId))badRequest('Ce personnage est déjà attribué.');
+     c.members.push(asGm?{userId:u.id,role:'gm'}:{userId:u.id,role:'player',characterId:invitation.characterId});invitation.used=true;
+     c.version++;persist();publish(c);session.campaignId=c.id;session.mode=asGm?'gm':'player';endSessionStreams(sha(cookie(req,'chroniques_sid')));
      send(res,200,{ok:true,id:c.id});return;
     }
     const u=requireUser(req),c=currentCampaign(u);
@@ -1563,7 +1585,7 @@ function createServer(opts={}){
      c.version++;persist();publish(c);send(res,200,{ok:true,role:b.role});return;
     }
     if(pathname==='/api/member/remove'){
-     requireOwner(u);const index=c.members.findIndex(m=>m.userId===b.userId&&m.role==='player');
+     requireOwner(u);const index=c.members.findIndex(m=>m.userId===b.userId&&b.userId!==c.ownerId&&(m.role==='player'||(m.role==='gm'&&!m.characterId)));
      if(index<0)badRequest('Joueur absent de cette campagne.');
      const member=c.members[index];c.members.splice(index,1);
      if(!memberCampaigns(b.userId).length)db.users=db.users.filter(x=>x.id!==b.userId);
@@ -1668,6 +1690,13 @@ function createServer(opts={}){
      const code=random(15);db.invites.push({id:random(9),codeHash:sha(code),campaignId:c.id,characterId:p.id,used:false,expires:Date.now()+24*3600_000});
      db.invites=db.invites.filter(x=>!x.used&&x.expires>Date.now()).slice(-100);persist();send(res,200,{code,characterName:p.name,expiresHours:24});return;
     }
+    // 5.23 : inviter un autre MJ (sans personnage) sur cette campagne, par exemple celui qui fera passer un test.
+    // Réservé au propriétaire ; une seule invitation de MJ en attente par campagne ; même durée et usage unique.
+    if(pathname==='/api/invites/gm'){
+     requireOwner(u);db.invites=db.invites.filter(x=>!(x.campaignId===c.id&&x.role==='gm'&&!x.used));
+     const code=random(15);db.invites.push({id:random(9),codeHash:sha(code),campaignId:c.id,characterId:null,role:'gm',used:false,expires:Date.now()+24*3600_000});
+     db.invites=db.invites.filter(x=>!x.used&&x.expires>Date.now()).slice(-100);persist();send(res,200,{code,characterName:'MJ invité',role:'gm',expiresHours:24});return;
+    }
     send(res,404,{error:'API inconnue.'});return;
    }
    send(res,404,{error:'Page introuvable.'});
@@ -1675,19 +1704,22 @@ function createServer(opts={}){
  });
  // 5.22 : installation des campagnes de test (scripts/installer-campagnes.js), serveur arrêté. Jamais exposé par HTTP :
  // une campagne vide appartenant au MJ administrateur, puis les mêmes chemins que l’application (import de modèle, actions validées).
- const seed={
-  admin(){const id=adminId();return db.users.find(x=>x.id===id)||null;},
-  find(title){const id=adminId();return db.campaigns.find(c=>c.ownerId===id&&c.state?.title===title)||null;},
-  createCampaign(title){const owner=seed.admin();if(!owner)throw new Error('Aucun compte MJ : terminez d’abord la première installation de Chroniques.');
-   if(memberCampaigns(owner.id).filter(c=>c.ownerId===owner.id).length>=12||db.campaigns.length>=100)throw new Error('Limite atteinte : 12 campagnes par MJ (100 sur le serveur). Les campagnes de test n’ont pas pu être toutes installées.');
-   const state=L.initialState();state.title=cleanText(title,'Nom de campagne',80,3);state.characters=[];state.combat.order=[];
-   const c={id:'camp-'+random(9),ownerId:owner.id,version:1,members:[{userId:owner.id,role:'gm'}],state};db.campaigns.push(c);persist();return c;},
-  importTemplate(c,data){return importTemplateInto(c,data);},
-  act(c,kind,payload={}){const owner=seed.admin();return apply(c,{...owner,role:'gm',accessRole:'gm',activeCampaignId:c.id,characterId:null},{...payload,kind,baseVersion:c.version});},
-  // Fin de mise en place : le journal ne garde qu’une ligne (les joueurs ne voient pas « Personnage importé », « Horloge créée »…).
-  finish(c,msg){c.state.combat.log=[];logPublic(c.state,cleanText(msg,'Message',200));c.version++;persist();}
- };
- return {server,setupKey,dataFile,proxyMode,db,seed,sessionReminders,remoteCheck,close:()=>new Promise(r=>{if(reminderTimer)clearInterval(reminderTimer);if(updateTimer)clearInterval(updateTimer);saveSessions(true);for(const c of listeners){try{c.res.end();}catch{}}server.close(r);
+ // 5.22–5.23 : installation des campagnes de test (aventures/tests) au nom d’un compte, par les chemins normaux
+ // du serveur. Utilisé par l’onglet Tests (route /api/test-campaigns/install) et par scripts/installer-campagnes.js.
+ function seedAdmin(){const id=adminId();return db.users.find(x=>x.id===id)||null;}
+ function seedFor(owner){if(!owner?.id)throw new Error('Aucun compte MJ : terminez d’abord la première installation de Chroniques.');
+  const S={
+   find(title){return db.campaigns.find(c=>c.ownerId===owner.id&&c.state?.title===title)||null;},
+   createCampaign(title){if(memberCampaigns(owner.id).filter(c=>c.ownerId===owner.id).length>=12||db.campaigns.length>=100)throw Object.assign(new Error('Limite atteinte : 12 campagnes par MJ (100 sur le serveur).'),{status:400});
+    const state=L.initialState();state.title=cleanText(title,'Nom de campagne',80,3);state.characters=[];state.combat.order=[];
+    const c={id:'camp-'+random(9),ownerId:owner.id,version:1,members:[{userId:owner.id,role:'gm'}],state};db.campaigns.push(c);persist();return c;},
+   discard(c){db.campaigns=db.campaigns.filter(x=>x!==c);persist();},
+   importTemplate(c,data){return importTemplateInto(c,data);},
+   act(c,kind,payload={}){return apply(c,{...owner,role:'gm',accessRole:'gm',activeCampaignId:c.id,characterId:null},{...payload,kind,baseVersion:c.version});},
+   // Fin de mise en place : le journal ne garde qu’une ligne (les joueurs ne voient pas « Personnage importé », « Horloge créée »…).
+   finish(c,msg){c.state.combat.log=[];logPublic(c.state,cleanText(msg,'Message',200));c.version++;persist();}};
+  return S;}
+ return {server,setupKey,dataFile,proxyMode,db,seedAdmin,seedFor,sessionReminders,remoteCheck,close:()=>new Promise(r=>{if(reminderTimer)clearInterval(reminderTimer);if(updateTimer)clearInterval(updateTimer);saveSessions(true);for(const c of listeners){try{c.res.end();}catch{}}server.close(r);
   // Connexions gardées ouvertes par un navigateur ou un proxy : fermées tout de suite si inactives, de force après 1 s.
   server.closeIdleConnections?.();const t=setTimeout(()=>server.closeAllConnections?.(),1000);t.unref?.();})};
 }
